@@ -21,7 +21,7 @@ app.use(express.static(path.join(__dirname, '../public')));
 
 
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/archive', require('./routes/archive'));//
+app.use('/api/archive', require('./routes/archive'));
 
 
 app.use((err, req, res, next) => {

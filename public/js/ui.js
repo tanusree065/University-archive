@@ -1,8 +1,8 @@
-// Shared UI utilities: Toast notifications, navbar injection, loaders, and auth guards
 
-// 1. Toast Notifications System
+
+
 function showToast(message, type = 'info') {
-  // Create toast container if it doesn't exist
+  
   let container = document.getElementById('toast-container');
   if (!container) {
     container = document.createElement('div');
@@ -10,11 +10,11 @@ function showToast(message, type = 'info') {
     document.body.appendChild(container);
   }
 
-  // Create toast element
+  
   const toast = document.createElement('div');
   toast.className = `toast toast-${type} glass-panel`;
   
-  // Set icons based on type
+  
   let icon = 'ℹ️';
   if (type === 'success') icon = '✅';
   if (type === 'error') icon = '❌';
@@ -26,12 +26,12 @@ function showToast(message, type = 'info') {
 
   container.appendChild(toast);
 
-  // Trigger animation
+  
   setTimeout(() => {
     toast.classList.add('show');
   }, 10);
 
-  // Auto remove toast
+  
   setTimeout(() => {
     toast.classList.remove('show');
     setTimeout(() => {
@@ -40,7 +40,7 @@ function showToast(message, type = 'info') {
   }, 3500);
 }
 
-// 2. Dynamic Navigation Bar
+
 function injectNavbar() {
   const user = api.getCurrentUser();
   const navContainer = document.getElementById('navbar-container');
@@ -105,14 +105,14 @@ function injectNavbar() {
     </nav>
   `;
 
-  // Attach logout handler
+  
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => api.logout());
   }
 }
 
-// 3. Loading Overlay System
+
 function showLoader() {
   let loader = document.getElementById('global-loader');
   if (!loader) {
@@ -137,7 +137,7 @@ function hideLoader() {
   }
 }
 
-// 4. Role Guards for Dashboard Pages
+
 function enforceGuard(allowedRoles = []) {
   const user = api.getCurrentUser();
   if (!user) {
@@ -158,7 +158,7 @@ function enforceGuard(allowedRoles = []) {
   return true;
 }
 
-// Automatically inject navbar if element is present
+
 document.addEventListener('DOMContentLoaded', () => {
   injectNavbar();
 });

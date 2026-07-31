@@ -1,55 +1,73 @@
-// Teacher Dashboard Logic
+
 let allProjects = [];
 let pendingQueue = [];
 let reviewedQueue = [];
-let activeTab = 'pending'; // 'pending' or 'reviewed'
+let allStudents = [];
+let activeTab = 'pending'; 
 let currentReviewId = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Enforce Teacher role guard
+  
   if (!enforceGuard(['teacher'])) return;
 
-  // Load dashboard queues
+  
   loadDashboardData();
 
-  // Setup tab listeners
+  
   const tabPending = document.getElementById('tab-pending');
   const tabReviewed = document.getElementById('tab-reviewed');
+  const tabStudents = document.getElementById('tab-students');
 
-  if (tabPending && tabReviewed) {
+  if (tabPending && tabReviewed && tabStudents) {
     tabPending.addEventListener('click', () => {
       switchTab('pending');
     });
     tabReviewed.addEventListener('click', () => {
       switchTab('reviewed');
     });
+    tabStudents.addEventListener('click', () => {
+      switchTab('students');
+    });
   }
 
-  // Attach submit handler for review form
+  
   const reviewForm = document.getElementById('review-form');
   if (reviewForm) {
     reviewForm.addEventListener('submit', handleReviewSubmit);
   }
 });
 
-// Switch view tabs
+
 function switchTab(tab) {
   activeTab = tab;
   const tabPending = document.getElementById('tab-pending');
   const tabReviewed = document.getElementById('tab-reviewed');
+  const tabStudents = document.getElementById('tab-students');
 
-  if (tab === 'pending') {
-    tabPending.className = "px-6 py-3.5 text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 transition-all focus:outline-none";
-    tabReviewed.className = "px-6 py-3.5 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-all focus:outline-none";
+  const tabs = [
+    { el: tabPending, id: 'pending' },
+    { el: tabReviewed, id: 'reviewed' },
+    { el: tabStudents, id: 'students' }
+  ];
+
+  tabs.forEach(t => {
+    if (t.el) {
+      if (t.id === tab) {
+        t.el.className = "px-6 py-3.5 text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 transition-all focus:outline-none";
+      } else {
+        t.el.className = "px-6 py-3.5 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-all focus:outline-none";
+      }
+    }
+  });
+
+  if (tab === 'students') {
+    renderStudents();
   } else {
-    tabPending.className = "px-6 py-3.5 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-all focus:outline-none";
-    tabReviewed.className = "px-6 py-3.5 text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 transition-all focus:outline-none";
+    renderQueue();
   }
-
-  renderQueue();
 }
 
-// Fetch all projects for the teacher
+
 async function loadDashboardData() {
   const loading = document.getElementById('queue-loading');
   const empty = document.getElementById('queue-empty');
@@ -60,20 +78,35 @@ async function loadDashboardData() {
   if (empty) empty.classList.add('hidden');
 
   try {
-    // Teachers are allowed to fetch all projects
-    const response = await api.get('/archive/documents');
+    
+    const [response, studentsResponse] = await Promise.all([
+      api.get('/archive/documents'),
+      api.get('/archive/students')
+    ]);
 
     if (response.success) {
       allProjects = response.data;
       
-      // Separate projects
+      
       pendingQueue = allProjects.filter(p => p.status === 'Pending');
       reviewedQueue = allProjects.filter(p => p.status === 'Reviewed');
       
-      // Update statistics
+      
       document.getElementById('stat-pending').textContent = pendingQueue.length;
       document.getElementById('stat-reviewed').textContent = reviewedQueue.length;
+    }
 
+    if (studentsResponse.success) {
+      allStudents = studentsResponse.data;
+      const statStudents = document.getElementById('stat-students');
+      if (statStudents) {
+        statStudents.textContent = studentsResponse.count || allStudents.length;
+      }
+    }
+
+    if (activeTab === 'students') {
+      renderStudents();
+    } else {
       renderQueue();
     }
   } catch (error) {
@@ -83,7 +116,8 @@ async function loadDashboardData() {
   }
 }
 
-// Render active tab queue
+
+
 function renderQueue() {
   const container = document.getElementById('projects-queue');
   const empty = document.getElementById('queue-empty');
@@ -112,7 +146,7 @@ function renderQueue() {
   if (empty) empty.classList.add('hidden');
 
   activeQueue.forEach(project => {
-    // Date formatting
+    
     const formattedDate = new Date(project.uploadDate).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -121,12 +155,12 @@ function renderQueue() {
 
     const isReviewed = project.status === 'Reviewed';
 
-    // Badge styling
+   
     const badgeColor = isReviewed 
       ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
       : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20';
 
-    // Build buttons and details
+    
     let actionButtons = '';
     let gradeDisplay = '';
 
@@ -150,7 +184,7 @@ function renderQueue() {
       `;
     }
 
-    // Always append Delete option for teachers
+    
     actionButtons += `
       <button onclick="deleteProjectEntry('${project._id}')" class="px-3.5 py-2 text-xs font-semibold text-red-400 bg-red-600/10 border border-red-500/20 hover:bg-red-600/20 rounded-lg transition-colors ml-2">
         Delete
@@ -197,7 +231,72 @@ function renderQueue() {
   });
 }
 
-// Evaluation Modal Controls
+function renderStudents() {
+  const container = document.getElementById('projects-queue');
+  const empty = document.getElementById('queue-empty');
+  if (!container) return;
+
+  container.innerHTML = '';
+
+  if (allStudents.length === 0) {
+    const emptyTitle = document.getElementById('empty-title');
+    const emptySubtitle = document.getElementById('empty-subtitle');
+    if (emptyTitle) emptyTitle.textContent = 'No Submissions Yet';
+    if (emptySubtitle) emptySubtitle.textContent = 'No students have submitted any project archives so far.';
+    if (empty) empty.classList.remove('hidden');
+    return;
+  }
+
+  if (empty) empty.classList.add('hidden');
+
+  const grid = document.createElement('div');
+  grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+
+  allStudents.forEach(student => {
+    const initials = student.name
+      ? student.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
+      : 'ST';
+
+    const colors = [
+      'from-pink-500 to-rose-500',
+      'from-purple-600 to-indigo-600',
+      'from-blue-500 to-cyan-500',
+      'from-emerald-400 to-teal-600',
+      'from-amber-400 to-orange-600'
+    ];
+    const charSum = student.name ? student.name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) : 0;
+    const gradient = colors[charSum % colors.length];
+
+    const card = document.createElement('div');
+    card.className = 'glass-panel p-6 rounded-2xl bg-slate-900/40 border border-white/5 hover:border-white/10 hover:bg-slate-900/60 transition-all duration-300 flex items-start gap-4';
+    
+    card.innerHTML = `
+      <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center text-white font-extrabold text-sm shadow-lg shrink-0">
+        ${initials}
+      </div>
+      <div class="space-y-1.5 min-w-0 flex-grow">
+        <h4 class="text-base font-bold text-white truncate">${student.name}</h4>
+        <p class="text-xs text-indigo-400 font-semibold tracking-wider uppercase">${student.department || 'General'}</p>
+        <div class="flex items-center gap-1.5 text-[11px] text-gray-400 truncate">
+          <span>📧</span>
+          <span class="truncate hover:text-white transition-colors cursor-pointer" title="Click to copy email" onclick="navigator.clipboard.writeText('${student.email}'); showToast('Email copied to clipboard!', 'success')">${student.email}</span>
+        </div>
+        <div class="pt-3 flex items-center justify-between border-t border-white/5 mt-3">
+          <span class="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Submissions</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+            ${student.submissionCount} ${student.submissionCount === 1 ? 'Project' : 'Projects'}
+          </span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  container.appendChild(grid);
+}
+
+
+
 function openReviewModal(id) {
   currentReviewId = id;
   const project = allProjects.find(p => p._id === id);
@@ -206,12 +305,12 @@ function openReviewModal(id) {
   const modal = document.getElementById('review-modal');
   if (!modal) return;
 
-  // Set project details in modal
+  
   document.getElementById('review-project-dept').textContent = project.department;
   document.getElementById('review-project-title').textContent = project.title;
   document.getElementById('review-project-desc').textContent = project.description;
 
-  // Pre-fill review if it's already graded
+  
   const marksInput = document.getElementById('review-marks');
   const commentInput = document.getElementById('review-comment');
 
@@ -234,7 +333,7 @@ function closeReviewModal() {
   currentReviewId = null;
 }
 
-// Submit Assessment Form
+
 async function handleReviewSubmit(e) {
   e.preventDefault();
 
@@ -254,7 +353,7 @@ async function handleReviewSubmit(e) {
     if (response.success) {
       showToast('Project evaluated successfully!', 'success');
       closeReviewModal();
-      loadDashboardData(); // Refresh list
+      loadDashboardData(); 
     }
   } catch (error) {
     showToast(error.message || 'Evaluation submission failed. Please try again.', 'error');
@@ -263,7 +362,7 @@ async function handleReviewSubmit(e) {
   }
 }
 
-// Delete project entry from archives
+
 async function deleteProjectEntry(id) {
   if (!confirm('Are you absolutely sure you want to permanently delete this project archive entry?')) {
     return;
@@ -275,7 +374,7 @@ async function deleteProjectEntry(id) {
     
     if (response.success) {
       showToast('Project deleted successfully!', 'success');
-      loadDashboardData(); // Refresh list
+      loadDashboardData(); 
     }
   } catch (error) {
     showToast(error.message || 'Failed to delete project.', 'error');

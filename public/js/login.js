@@ -1,6 +1,6 @@
-// Login Form Logic
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Redirect to respective dashboard if already logged in
+  
   const user = api.getCurrentUser();
   if (user) {
     redirectBasedOnRole(user.role);
@@ -34,7 +34,7 @@ async function handleLogin(e) {
       
       showToast('Logged in successfully!', 'success');
       
-      // Redirect after toast animation
+      
       setTimeout(() => {
         redirectBasedOnRole(response.user.role);
       }, 800);

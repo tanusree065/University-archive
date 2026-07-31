@@ -1,6 +1,6 @@
-// Registration Form Logic
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Redirect to respective dashboard if already logged in
+  
   const user = api.getCurrentUser();
   if (user) {
     redirectBasedOnRole(user.role);
@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const deptContainer = document.getElementById('department-container');
   const deptInput = document.getElementById('department');
 
-  // Toggle department field based on selected role
+  
   if (roleSelect && deptContainer) {
     roleSelect.addEventListener('change', () => {
       const selectedRole = roleSelect.value;
@@ -40,7 +40,7 @@ async function handleRegister(e) {
   const role = document.getElementById('role').value;
   const department = document.getElementById('department').value.trim();
 
-  // Basic Validation
+  
   if (!name || !email || !password || !role) {
     showToast('Please fill in all required fields', 'error');
     return;
@@ -70,13 +70,13 @@ async function handleRegister(e) {
     const response = await api.post('/auth/register', payload);
     
     if (response.success) {
-      // Set session info
+      
       api.setToken(response.token);
       api.setCurrentUser(response.user);
       
       showToast('Registration successful! Logging in...', 'success');
       
-      // Redirect after toast animation
+      
       setTimeout(() => {
         redirectBasedOnRole(response.user.role);
       }, 800);

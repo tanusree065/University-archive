@@ -1,19 +1,19 @@
-// Student Dashboard Logic
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Enforce Student role guard
+  
   if (!enforceGuard(['student'])) return;
 
-  // Load submissions list
+  
   loadSubmissions();
 
-  // Attach submit handler
+  
   const form = document.getElementById('upload-form');
   if (form) {
     form.addEventListener('submit', handleUploadSubmit);
   }
 });
 
-// Fetch and render the student's own submissions
+
 async function loadSubmissions() {
   const container = document.getElementById('submissions-list');
   const loading = document.getElementById('submissions-loading');
@@ -25,11 +25,11 @@ async function loadSubmissions() {
 
   try {
     const user = api.getCurrentUser();
-    // Fetch all documents. The API has been configured to return Reviewed ones + our own uploads.
+    
     const response = await api.get('/archive/documents');
 
     if (response.success) {
-      // Filter out only the projects uploaded by this student
+      
       const myProjects = response.data.filter(p => {
         const uploaderId = p.uploadedBy?._id || p.uploadedBy;
         return uploaderId === user.id;
@@ -49,7 +49,7 @@ async function loadSubmissions() {
   }
 }
 
-// Render submissions list
+
 function renderSubmissions(projects) {
   const container = document.getElementById('submissions-list');
   if (!container) return;
@@ -59,12 +59,12 @@ function renderSubmissions(projects) {
   projects.forEach(project => {
     const isReviewed = project.status === 'Reviewed';
     
-    // Status Badge
+    
     const statusBadge = isReviewed
       ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Reviewed</span>`
       : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-500/10 text-yellow-400 border border-yellow-500/30">Pending Review</span>`;
 
-    // Grade Banner
+    
     const gradeSection = isReviewed && project.marks !== null
       ? `<div class="mt-3 py-2 px-3 bg-emerald-500/10 border border-emerald-500/20 text-xs rounded-lg flex items-center justify-between text-emerald-300">
           <span>Marks Awarded:</span>
@@ -72,14 +72,14 @@ function renderSubmissions(projects) {
          </div>`
       : '';
 
-    // Teacher feedback
+    
     const feedbackSection = isReviewed && project.teacherComment
       ? `<div class="mt-2 text-xs italic text-gray-400 border-l-2 border-purple-500/40 pl-3 py-1">
           <strong>Reviewer Feedback:</strong> "${project.teacherComment}"
          </div>`
       : '';
 
-    // Tech stack pills
+  
     const techPills = project.technology.map(tech => 
       `<span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-gray-400 border border-white/5">${tech}</span>`
     ).join('');
@@ -110,7 +110,7 @@ function renderSubmissions(projects) {
   });
 }
 
-// Handle Form Submission
+
 async function handleUploadSubmit(e) {
   e.preventDefault();
 
@@ -122,7 +122,7 @@ async function handleUploadSubmit(e) {
   const year = document.getElementById('year').value;
   const githubLink = document.getElementById('githubLink').value.trim();
 
-  // Basic validate
+  
   if (!title || !description || !technology || !department || !batch || !year) {
     showToast('Please fill in all required fields', 'error');
     return;
@@ -146,10 +146,10 @@ async function handleUploadSubmit(e) {
     if (response.success) {
       showToast('Project uploaded successfully for faculty review!', 'success');
       
-      // Reset form fields
+      
       document.getElementById('upload-form').reset();
       
-      // Reload lists
+      
       loadSubmissions();
     }
   } catch (error) {

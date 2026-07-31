@@ -25,7 +25,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
 }
 
-/* Glassmorphism utility */
+
 .glass-panel {
   background: var(--bg-card);
   backdrop-filter: blur(12px);
@@ -39,12 +39,12 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 8px 32px 0 rgba(99, 102, 241, 0.1);
 }
 
-/* Glowing text */
+
 .text-glow {
   text-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
 }
 
-/* Floating animation */
+
 @keyframes float {
   0% { transform: translateY(0px); }
   50% { transform: translateY(-8px); }
@@ -55,7 +55,7 @@ h1, h2, h3, h4, h5, h6 {
   animation: float 4s ease-in-out infinite;
 }
 
-/* Custom Scrollbar */
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -74,7 +74,7 @@ h1, h2, h3, h4, h5, h6 {
   background: #4b5563;
 }
 
-/* Input Fields Styling */
+
 .custom-input {
   background-color: rgba(31, 41, 55, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -88,7 +88,7 @@ h1, h2, h3, h4, h5, h6 {
   outline: none;
 }
 
-/* Toast System */
+
 #toast-container {
   position: fixed;
   bottom: 1.5rem;
