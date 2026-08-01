@@ -74,6 +74,7 @@ async function handleRegister(e) {
       api.setToken(response.token);
       api.setCurrentUser(response.user);
       
+      playSuccessSound();
       showToast('Registration successful! Logging in...', 'success');
       
       

@@ -32,6 +32,7 @@ async function handleLogin(e) {
       api.setToken(response.token);
       api.setCurrentUser(response.user);
       
+      playSuccessSound();
       showToast('Logged in successfully!', 'success');
       
       

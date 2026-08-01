@@ -162,3 +162,34 @@ function enforceGuard(allowedRoles = []) {
 document.addEventListener('DOMContentLoaded', () => {
   injectNavbar();
 });
+
+function playSuccessSound() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    
+    const audioCtx = new AudioContextClass();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    osc.type = 'sine';
+    
+    const now = audioCtx.currentTime;
+    // Harmonious dual-note upward chime (E5: 659.25Hz -> A5: 880.00Hz)
+    osc.frequency.setValueAtTime(659.25, now);
+    osc.frequency.setValueAtTime(880.00, now + 0.1);
+    
+    gainNode.gain.setValueAtTime(0.001, now);
+    gainNode.gain.linearRampToValueAtTime(0.12, now + 0.05);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    
+    osc.start(now);
+    osc.stop(now + 0.6);
+  } catch (error) {
+    console.warn('Unable to play success sound:', error);
+  }
+}
+
