@@ -61,7 +61,7 @@ router.put(
 );
 
 
-router.delete('/:id', protect, authorize('teacher'), deleteProject);
+router.delete('/:id', protect, authorize('student', 'teacher'), deleteProject);
 
 
 router.get('/students', protect, authorize('teacher'), getSubmittedStudents);

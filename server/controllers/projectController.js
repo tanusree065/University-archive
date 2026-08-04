@@ -197,6 +197,14 @@ exports.deleteProject = async (req, res, next) => {
       });
     }
 
+    // Check ownership: students can only delete their own projects, teachers can delete any project
+    if (req.user.role === 'student' && project.uploadedBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to delete this project'
+      });
+    }
+
     await project.deleteOne();
 
     res.status(200).json({

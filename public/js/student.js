@@ -100,6 +100,12 @@ function renderSubmissions(projects) {
         <div class="flex flex-col items-end gap-2 shrink-0">
           ${statusBadge}
           ${project.githubLink ? `<a href="${project.githubLink}" target="_blank" class="text-xs text-gray-400 hover:text-white transition-colors underline">Code link ↗</a>` : ''}
+          <button 
+            onclick="deleteSubmission('${project._id}')" 
+            class="text-[11px] text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors mt-2 flex items-center gap-1 border border-red-500/20 bg-red-500/5 px-2 py-1 rounded"
+          >
+            🗑️ Delete
+          </button>
         </div>
       </div>
       ${gradeSection}
@@ -158,3 +164,25 @@ async function handleUploadSubmit(e) {
     hideLoader();
   }
 }
+
+window.deleteSubmission = async function(projectId) {
+  if (!confirm('Are you sure you want to delete this project submission? This action cannot be undone.')) {
+    return;
+  }
+
+  try {
+    showLoader();
+    const response = await api.delete(`/archive/${projectId}`);
+    
+    if (response.success) {
+      showToast('Project deleted successfully', 'success');
+      loadSubmissions();
+    } else {
+      showToast(response.message || 'Failed to delete project', 'error');
+    }
+  } catch (error) {
+    showToast(error.message || 'Failed to delete project', 'error');
+  } finally {
+    hideLoader();
+  }
+};
