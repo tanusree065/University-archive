@@ -1,9 +1,12 @@
 const express = require('express');
+const fs = require('fs');
 const { body, validationResult } = require('express-validator');
 const { protect, authorize } = require('../middleware/auth');
+const { uploadProjectDocument } = require('../middleware/upload');
 const {
   getProjects,
   getProjectById,
+  getProjectDocument,
   uploadProject,
   reviewProject,
   deleteProject,
@@ -15,6 +18,9 @@ const router = express.Router();
 const validate = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    if (req.file && req.file.path) {
+      fs.unlink(req.file.path, () => {});
+    }
     return res.status(400).json({
       success: false,
       message: errors.array()[0].msg,
@@ -27,6 +33,9 @@ const validate = (req, res, next) => {
 router.get('/documents', getProjects);
 
 
+router.get('/document/:id/file', getProjectDocument);
+
+
 router.get('/document/:id', getProjectById);
 
 
@@ -34,6 +43,7 @@ router.post(
   '/upload',
   protect,
   authorize('student'),
+  uploadProjectDocument,
   [
     body('title', 'Project title is required').notEmpty().trim(),
     body('description', 'Project description is required').notEmpty().trim(),

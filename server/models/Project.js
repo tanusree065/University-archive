@@ -41,6 +41,29 @@ const ProjectSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  document: {
+    filename: {
+      type: String,
+      default: ''
+    },
+    originalName: {
+      type: String,
+      default: ''
+    },
+    mimeType: {
+      type: String,
+      default: ''
+    },
+    size: {
+      type: Number,
+      default: 0
+    },
+    fileType: {
+      type: String,
+      enum: ['', 'pdf', 'docx'],
+      default: ''
+    }
+  },
   uploadedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

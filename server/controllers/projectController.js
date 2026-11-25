@@ -1,5 +1,19 @@
 const Project = require('../models/Project');
 const jwt = require('jsonwebtoken');
+const path = require('path');
+const fs = require('fs');
+const { uploadsDir } = require('../middleware/upload');
+
+const removeStoredFile = (filename) => {
+  if (!filename) return;
+  const safePath = path.resolve(uploadsDir, path.basename(filename));
+  if (!safePath.startsWith(path.resolve(uploadsDir) + path.sep)) return;
+  fs.unlink(safePath, (err) => {
+    if (err && err.code !== 'ENOENT') {
+      console.error('Failed to remove stored file:', err.message);
+    }
+  });
+};
 
 
 const getOptionalUser = (req) => {
@@ -118,6 +132,24 @@ exports.uploadProject = async (req, res, next) => {
       techArray = technology.split(',').map(tech => tech.trim()).filter(tech => tech.length > 0);
     }
 
+    let documentData;
+    if (req.file) {
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      const fileType = ext === '.pdf' ? 'pdf' : 'docx';
+      const mimeType =
+        fileType === 'pdf'
+          ? 'application/pdf'
+          : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+      documentData = {
+        filename: req.file.filename,
+        originalName: req.file.originalname,
+        mimeType,
+        size: req.file.size,
+        fileType
+      };
+    }
+
     const project = await Project.create({
       title,
       description,
@@ -126,6 +158,7 @@ exports.uploadProject = async (req, res, next) => {
       batch,
       year,
       githubLink: githubLink || '',
+      ...(documentData ? { document: documentData } : {}),
       uploadedBy: req.user.id,
       status: 'Pending' 
     });
@@ -135,6 +168,72 @@ exports.uploadProject = async (req, res, next) => {
       message: 'Project uploaded successfully and is pending review',
       data: project
     });
+  } catch (error) {
+    if (req.file) {
+      removeStoredFile(req.file.filename);
+    }
+    next(error);
+  }
+};
+
+
+exports.getProjectDocument = async (req, res, next) => {
+  try {
+    const project = await Project.findById(req.params.id);
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    if (project.status === 'Pending') {
+      const user = getOptionalUser(req);
+      const uploaderId = project.uploadedBy ? project.uploadedBy.toString() : '';
+      if (!user || (user.role !== 'teacher' && user.id !== uploaderId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Not authorized to view pending project documents'
+        });
+      }
+    }
+
+    if (!project.document || !project.document.filename) {
+      return res.status(404).json({
+        success: false,
+        message: 'No document attached to this project'
+      });
+    }
+
+    const safeName = path.basename(project.document.filename);
+    const filePath = path.resolve(uploadsDir, safeName);
+    const resolvedUploadsDir = path.resolve(uploadsDir);
+
+    if (!filePath.startsWith(resolvedUploadsDir + path.sep) || !fs.existsSync(filePath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Document file not found on server'
+      });
+    }
+
+    const contentType =
+      project.document.mimeType ||
+      (project.document.fileType === 'pdf'
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+    const fallbackName = (project.document.originalName || safeName).replace(/["\\]/g, '_');
+    const encodedName = encodeURIComponent(project.document.originalName || safeName);
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`
+    );
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    return res.sendFile(filePath);
   } catch (error) {
     next(error);
   }
@@ -203,6 +302,10 @@ exports.deleteProject = async (req, res, next) => {
         success: false,
         message: 'Not authorized to delete this project'
       });
+    }
+
+    if (project.document && project.document.filename) {
+      removeStoredFile(project.document.filename);
     }
 
     await project.deleteOne();
