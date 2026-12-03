@@ -39,10 +39,10 @@ const api = {
   
   async request(endpoint, options = {}) {
     const url = `${API_BASE_URL}${endpoint}`;
-    
+    const isFormData = options.body instanceof FormData;
     
     const headers = {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...options.headers,
     };
 
@@ -72,6 +72,31 @@ const api = {
     }
   },
 
+  async fetchArrayBuffer(endpoint) {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const headers = {};
+    const token = this.getToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(url, { method: 'GET', headers });
+    if (!response.ok) {
+      let message = 'Failed to load document';
+      try {
+        const errData = await response.json();
+        if (errData && errData.message) message = errData.message;
+      } catch (_) {}
+      throw new Error(message);
+    }
+
+    const buffer = await response.arrayBuffer();
+    return {
+      buffer,
+      contentType: response.headers.get('content-type') || ''
+    };
+  },
+
   
   get(endpoint, headers = {}) {
     return this.request(endpoint, { method: 'GET', headers });
@@ -82,6 +107,14 @@ const api = {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+    });
+  },
+
+  postForm(endpoint, formData, headers = {}) {
+    return this.request(endpoint, {
+      method: 'POST',
+      headers,
+      body: formData,
     });
   },
 

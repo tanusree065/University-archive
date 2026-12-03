@@ -102,12 +102,40 @@
             </div>
           </div>
 
-          <button 
-            type="submit" 
-            class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg transition-all duration-200 mt-2 shadow-lg shadow-indigo-600/20 text-xs"
-          >
-            Submit Archive Entry
-          </button>
+          <div>
+            <label for="projectFile" class="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wide">Project Document (.pdf or .docx)</label>
+            <div class="rounded-lg border border-dashed border-white/15 bg-slate-950/40 p-3">
+              <input
+                type="file"
+                id="projectFile"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                class="block w-full text-xs text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-600/20 file:text-indigo-300 hover:file:bg-indigo-600/30 cursor-pointer"
+              >
+              <div id="selected-file-info" class="hidden mt-2 flex items-center justify-between text-[11px] text-indigo-300 bg-indigo-500/10 px-2.5 py-1.5 rounded border border-indigo-500/20">
+                <span id="selected-file-name" class="truncate pr-2"></span>
+                <button type="button" id="clear-file-btn" class="text-gray-400 hover:text-white shrink-0">✕ Clear</button>
+              </div>
+              <p class="text-[11px] text-gray-500 mt-1.5">Optional: Attach a PDF or DOCX report (max 15 MB) for in-app viewing.</p>
+            </div>
+          </div>
+
+          <div id="similarity-check-result" class="hidden rounded-lg p-3 text-xs border"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button
+              type="button"
+              id="check-similarity-btn"
+              class="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 border border-white/10 text-indigo-300 font-semibold rounded-lg transition-all duration-200 text-xs"
+            >
+              🔍 Check Similarity
+            </button>
+            <button 
+              type="submit" 
+              class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg transition-all duration-200 shadow-lg shadow-indigo-600/20 text-xs"
+            >
+              Submit Archive Entry
+            </button>
+          </div>
         </form>
       </div>
     </section>
@@ -145,8 +173,11 @@
   </footer>
 
   
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/docViewer.js"></script>
   <script src="/js/student.js"></script>
 </body>
 </html>

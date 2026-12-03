@@ -87,6 +87,52 @@ const ProjectSchema = new mongoose.Schema({
     min: [0, 'Marks cannot be less than 0'],
     max: [100, 'Marks cannot exceed 100'],
     default: null
+  },
+  similarityReport: {
+    maxScore: {
+      type: Number,
+      default: 0
+    },
+    maxPercent: {
+      type: Number,
+      default: 0
+    },
+    isFlagged: {
+      type: Boolean,
+      default: false
+    },
+    threshold: {
+      type: Number,
+      default: 0.4
+    },
+    checkedAt: {
+      type: Date,
+      default: null
+    },
+    matches: [
+      {
+        projectId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Project'
+        },
+        title: {
+          type: String,
+          default: ''
+        },
+        department: {
+          type: String,
+          default: ''
+        },
+        similarity: {
+          type: Number,
+          default: 0
+        },
+        similarityPercent: {
+          type: Number,
+          default: 0
+        }
+      }
+    ]
   }
 });
 

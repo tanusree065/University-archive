@@ -7,6 +7,8 @@ const {
   getProjects,
   getProjectById,
   getProjectDocument,
+  checkSimilarity,
+  recheckProjectSimilarity,
   uploadProject,
   reviewProject,
   deleteProject,
@@ -31,6 +33,27 @@ const validate = (req, res, next) => {
 };
 
 router.get('/documents', getProjects);
+
+
+router.post(
+  '/check-similarity',
+  protect,
+  authorize('student', 'teacher'),
+  [
+    body('title', 'Project title is required for similarity check').notEmpty().trim(),
+    body('description', 'Project description is required for similarity check').notEmpty().trim()
+  ],
+  validate,
+  checkSimilarity
+);
+
+
+router.post(
+  '/document/:id/check-similarity',
+  protect,
+  authorize('teacher'),
+  recheckProjectSimilarity
+);
 
 
 router.get('/document/:id/file', getProjectDocument);

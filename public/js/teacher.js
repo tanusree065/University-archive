@@ -191,6 +191,40 @@ function renderQueue() {
       </button>
     `;
 
+    const simReport = project.similarityReport;
+    let similaritySection = '';
+    if (simReport && simReport.checkedAt) {
+      if (simReport.isFlagged) {
+        const matchesHtml = (simReport.matches || [])
+          .slice(0, 3)
+          .map(m => `<li><strong>${m.title}</strong> (${m.department}) — <span class="font-bold">${m.similarityPercent}%</span></li>`)
+          .join('');
+        similaritySection = `
+          <div class="mt-3 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs">
+            <div class="flex items-center justify-between gap-2 font-bold mb-1">
+              <span>⚠️ Potential Plagiarism / Near-Duplicate Flag (${simReport.maxPercent}% max)</span>
+              <button type="button" onclick="recheckProjectSimilarity('${project._id}')" class="text-[11px] underline text-amber-300 hover:text-white">Re-check</button>
+            </div>
+            ${matchesHtml ? `<ul class="list-disc list-inside text-[11px] text-amber-100/90 space-y-0.5">${matchesHtml}</ul>` : ''}
+          </div>
+        `;
+      } else {
+        similaritySection = `
+          <div class="mt-3 px-3 py-2 rounded-lg border border-white/5 bg-slate-800/50 text-[11px] text-gray-300 flex items-center justify-between">
+            <span>✓ Originality Check: <strong class="text-emerald-400">Clear</strong> (${simReport.maxPercent}% max similarity)</span>
+            <button type="button" onclick="recheckProjectSimilarity('${project._id}')" class="text-indigo-300 hover:text-white underline">Re-check</button>
+          </div>
+        `;
+      }
+    } else {
+      similaritySection = `
+        <div class="mt-3 px-3 py-2 rounded-lg border border-white/5 bg-slate-800/30 text-[11px] text-gray-400 flex items-center justify-between">
+          <span>Similarity check not yet run for this entry.</span>
+          <button type="button" onclick="recheckProjectSimilarity('${project._id}')" class="text-indigo-300 hover:text-white font-semibold underline">🔍 Run Similarity Check</button>
+        </div>
+      `;
+    }
+
     const item = document.createElement('div');
     item.className = 'glass-panel p-6 rounded-xl bg-slate-900/40 border-white/5';
     
@@ -215,11 +249,13 @@ function renderQueue() {
             <span>Date: ${formattedDate}</span>
           </div>
 
+          ${similaritySection}
           ${gradeDisplay}
         </div>
         
         <div class="flex md:flex-col items-stretch justify-end gap-2.5 shrink-0 self-stretch md:self-auto">
-          ${project.githubLink ? `<a href="${project.githubLink}" target="_blank" class="text-xs text-center font-medium text-gray-400 hover:text-white transition-colors underline mb-2">Open Repository ↗</a>` : ''}
+          ${project.document && project.document.filename ? `<button type="button" onclick="previewTeacherDocument('${project._id}')" class="px-3.5 py-2 text-xs font-semibold text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 hover:bg-indigo-500/20 rounded-lg transition-colors">${project.document.fileType === 'docx' ? '📝 View DOCX' : '📄 View PDF'}</button>` : ''}
+          ${project.githubLink ? `<a href="${project.githubLink}" target="_blank" class="text-xs text-center font-medium text-gray-400 hover:text-white transition-colors underline mb-1">Open Repository ↗</a>` : ''}
           <div class="flex justify-end gap-2">
             ${actionButtons}
           </div>
@@ -310,6 +346,43 @@ function openReviewModal(id) {
   document.getElementById('review-project-title').textContent = project.title;
   document.getElementById('review-project-desc').textContent = project.description;
 
+  const docContainer = document.getElementById('review-project-doc-container');
+  if (docContainer) {
+    if (project.document && project.document.filename) {
+      const label = project.document.fileType === 'docx' ? '📝 Preview Attached DOCX' : '📄 Preview Attached PDF';
+      docContainer.innerHTML = `
+        <button type="button" onclick="previewTeacherDocument('${project._id}')" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 hover:bg-indigo-500/20 rounded-lg transition-colors">
+          ${label}
+        </button>
+      `;
+    } else {
+      docContainer.innerHTML = '';
+    }
+  }
+
+  const simContainer = document.getElementById('review-project-similarity');
+  if (simContainer) {
+    const sim = project.similarityReport;
+    simContainer.className = 'hidden mt-3 p-3 rounded-xl text-xs border';
+    if (sim && sim.checkedAt) {
+      simContainer.classList.remove('hidden');
+      if (sim.isFlagged) {
+        simContainer.classList.add('bg-amber-500/10', 'border-amber-500/30', 'text-amber-200');
+        const matches = (sim.matches || [])
+          .slice(0, 3)
+          .map(m => `<li>"${m.title}" (${m.similarityPercent}%)</li>`)
+          .join('');
+        simContainer.innerHTML = `
+          <div class="font-bold mb-1">⚠️ Similarity Flagged: ${sim.maxPercent}% max match</div>
+          ${matches ? `<ul class="list-disc list-inside text-[11px] text-amber-100/90">${matches}</ul>` : ''}
+        `;
+      } else {
+        simContainer.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-200');
+        simContainer.innerHTML = `<div class="font-semibold">✓ Originality Check Clear (${sim.maxPercent}% max similarity)</div>`;
+      }
+    }
+  }
+
   
   const marksInput = document.getElementById('review-marks');
   const commentInput = document.getElementById('review-comment');
@@ -362,6 +435,34 @@ async function handleReviewSubmit(e) {
   }
 }
 
+
+window.previewTeacherDocument = function(id) {
+  const project = allProjects.find(p => p._id === id);
+  if (project && typeof openDocumentViewer === 'function') {
+    openDocumentViewer(project);
+  }
+};
+
+window.recheckProjectSimilarity = async function(id) {
+  try {
+    showLoader();
+    const response = await api.post(`/archive/document/${id}/check-similarity`, {});
+    if (response.success) {
+      const report = response.data;
+      showToast(
+        report.isFlagged
+          ? `Similarity flagged (${report.maxPercent}% max match)`
+          : `Similarity check clear (${report.maxPercent}% max match)`,
+        report.isFlagged ? 'info' : 'success'
+      );
+      loadDashboardData();
+    }
+  } catch (error) {
+    showToast(error.message || 'Failed to run similarity check', 'error');
+  } finally {
+    hideLoader();
+  }
+};
 
 async function deleteProjectEntry(id) {
   if (!confirm('Are you absolutely sure you want to permanently delete this project archive entry?')) {

@@ -1,6 +1,7 @@
 
 let projectsData = [];
 let selectedProjectId = null;
+let selectedProjectData = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   
@@ -181,7 +182,10 @@ function renderProjects(projects) {
         <!-- Footer info -->
         <div class="flex items-center justify-between pt-4 border-t border-white/5 text-xs text-gray-500">
           <span>Uploaded: ${formattedDate}</span>
-          <span class="font-medium text-gray-400 hover:text-white transition-colors">Details →</span>
+          <div class="flex items-center gap-2">
+            ${project.document && project.document.filename ? `<span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold uppercase">${project.document.fileType || 'DOC'}</span>` : ''}
+            <span class="font-medium text-gray-400 hover:text-white transition-colors">Details →</span>
+          </div>
         </div>
       </div>
     `;
@@ -207,6 +211,7 @@ async function openModal(id) {
     
     if (response.success) {
       const project = response.data;
+      selectedProjectData = project;
       
       
       document.getElementById('modal-dept-badge').textContent = project.department;
@@ -231,15 +236,32 @@ async function openModal(id) {
 
       
       const githubContainer = document.getElementById('modal-github-container');
-      if (project.githubLink) {
-        githubContainer.innerHTML = `
+      const hasGithub = Boolean(project.githubLink);
+      const hasDoc = Boolean(project.document && project.document.filename);
+      const actionParts = [];
+
+      if (hasDoc) {
+        const docLabel = project.document.fileType === 'docx' ? '📝 View DOCX' : '📄 View PDF';
+        actionParts.push(`
+          <button type="button" onclick="openSelectedProjectDocument()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-lg shadow-indigo-600/20 transition-colors">
+            ${docLabel}
+          </button>
+        `);
+      }
+
+      if (hasGithub) {
+        actionParts.push(`
           <a href="${project.githubLink}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-lg transition-colors">
             💻 Open on GitHub
           </a>
-        `;
+        `);
+      }
+
+      if (actionParts.length > 0) {
+        githubContainer.innerHTML = `<div class="flex flex-wrap items-center gap-2.5">${actionParts.join('')}</div>`;
       } else {
         githubContainer.innerHTML = `
-          <span class="text-xs text-gray-500 italic">No Repository Provided</span>
+          <span class="text-xs text-gray-500 italic">No Repository or Document Provided</span>
         `;
       }
 
@@ -283,4 +305,11 @@ function closeModal() {
     modal.classList.add('hidden');
   }
   selectedProjectId = null;
+  selectedProjectData = null;
 }
+
+window.openSelectedProjectDocument = function() {
+  if (selectedProjectData && typeof openDocumentViewer === 'function') {
+    openDocumentViewer(selectedProjectData);
+  }
+};

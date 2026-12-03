@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const path = require('path');
 const fs = require('fs');
 const { uploadsDir } = require('../middleware/upload');
+const { analyzeProjectSimilarity } = require('../services/similarityService');
 
 const removeStoredFile = (filename) => {
   if (!filename) return;
@@ -150,6 +151,8 @@ exports.uploadProject = async (req, res, next) => {
       };
     }
 
+    const similarityReport = await analyzeProjectSimilarity({ title, description });
+
     const project = await Project.create({
       title,
       description,
@@ -159,19 +162,101 @@ exports.uploadProject = async (req, res, next) => {
       year,
       githubLink: githubLink || '',
       ...(documentData ? { document: documentData } : {}),
+      similarityReport: {
+        maxScore: similarityReport.maxScore,
+        maxPercent: similarityReport.maxPercent,
+        isFlagged: similarityReport.isFlagged,
+        threshold: similarityReport.threshold,
+        checkedAt: similarityReport.checkedAt,
+        matches: similarityReport.matches.map((m) => ({
+          projectId: m.projectId,
+          title: m.title,
+          department: m.department,
+          similarity: m.similarity,
+          similarityPercent: m.similarityPercent
+        }))
+      },
       uploadedBy: req.user.id,
       status: 'Pending' 
     });
 
     res.status(201).json({
       success: true,
-      message: 'Project uploaded successfully and is pending review',
+      message: similarityReport.isFlagged
+        ? 'Project uploaded successfully, but potential similarity with existing archive(s) was detected.'
+        : 'Project uploaded successfully and is pending review',
+      similarityWarning: similarityReport.isFlagged,
       data: project
     });
   } catch (error) {
     if (req.file) {
       removeStoredFile(req.file.filename);
     }
+    next(error);
+  }
+};
+
+
+exports.checkSimilarity = async (req, res, next) => {
+  try {
+    const { title, description, excludeId, threshold } = req.body;
+    const report = await analyzeProjectSimilarity({
+      title,
+      description,
+      excludeId: excludeId || null,
+      threshold
+    });
+
+    res.status(200).json({
+      success: true,
+      data: report
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+exports.recheckProjectSimilarity = async (req, res, next) => {
+  try {
+    const project = await Project.findById(req.params.id);
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    const report = await analyzeProjectSimilarity({
+      title: project.title,
+      description: project.description,
+      excludeId: project._id,
+      threshold: req.body?.threshold
+    });
+
+    project.similarityReport = {
+      maxScore: report.maxScore,
+      maxPercent: report.maxPercent,
+      isFlagged: report.isFlagged,
+      threshold: report.threshold,
+      checkedAt: report.checkedAt,
+      matches: report.matches.map((m) => ({
+        projectId: m.projectId,
+        title: m.title,
+        department: m.department,
+        similarity: m.similarity,
+        similarityPercent: m.similarityPercent
+      }))
+    };
+
+    await project.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Similarity analysis completed',
+      data: project.similarityReport
+    });
+  } catch (error) {
     next(error);
   }
 };
